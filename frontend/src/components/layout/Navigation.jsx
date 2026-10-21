@@ -1,3 +1,6 @@
+import { HiHome } from 'react-icons/hi2';
+import { IoIosSettings } from 'react-icons/io';
+import { TbHistoryToggle } from 'react-icons/tb';
 import Button from '../ui/Button.jsx';
 import Icon from '../ui/Icon.jsx';
 
@@ -7,17 +10,24 @@ const items = [
   { id: 'settings', label: 'ตั้งค่าสวน', shortLabel: 'ตั้งค่า', icon: 'settings' }
 ];
 
+function NavIcon({ item, className }) {
+  if (item.id === 'overview') return <HiHome className={className} />;
+  if (item.id === 'history') return <TbHistoryToggle className={className} />;
+  return <IoIosSettings className={className} />;
+}
+
 function NavItem({ item, activeView, onChange, count, mobile = false }) {
   const active = activeView === item.id;
   if (mobile) {
     return (
       <button
-        className={'grid justify-items-center gap-0.5 rounded-md px-2 py-1.5 transition ' + (active ? 'font-bold text-green' : 'text-slate-400')}
+        aria-label={item.label}
+        className={'grid w-full min-w-0 justify-items-center gap-1 rounded-md px-1 py-1.5 transition ' + (active ? 'font-bold text-green' : 'text-slate-500')}
         type="button"
         aria-current={active ? 'page' : undefined}
         onClick={() => onChange(item.id)}
       >
-        <Icon name={item.icon} className="size-5" />
+        <NavIcon item={item} className="size-5" />
         <span className="text-xs">{item.shortLabel}</span>
       </button>
     );
@@ -32,7 +42,7 @@ function NavItem({ item, activeView, onChange, count, mobile = false }) {
       onClick={() => onChange(item.id)}
       title={item.label}
     >
-      <Icon name={item.icon} className="size-5" />
+      <NavIcon item={item} className="size-5" />
       <span className="hidden text-xs xl:block">{item.label}</span>
       {item.id === 'history' && (
         <span className={'hidden min-w-6 rounded-full px-1.5 py-0.5 text-center text-xs xl:ml-auto xl:inline-block ' + (active ? 'bg-green/10 text-green' : 'bg-slate-100 text-slate-500')}>
@@ -72,17 +82,44 @@ export function Sidebar({ activeView, onChange, count }) {
   );
 }
 
-export function MobileNav({ activeView, onChange }) {
+export function MobileHeader({ activeView, onChange }) {
+  const settingsActive = activeView === 'settings';
   return (
-    <nav className="fixed inset-x-0 bottom-0 z-40 grid min-h-[66px] grid-cols-3 border-t border-line bg-white/95 px-3 pt-1.5 pb-[max(6px,env(safe-area-inset-bottom))] backdrop-blur md:hidden" aria-label="เมนูหลัก">
-      {items.map((item) => <NavItem key={item.id} {...{ item, activeView, onChange }} mobile />)}
+    <header className="flex min-h-16 items-center justify-between rounded-[26px] border border-line bg-white/95 mt-4 mb-2 px-4 shadow-lg shadow-ink/10 backdrop-blur md:hidden">
+      <strong className="text-lg font-bold tracking-tight text-green-dark">สวนมะพร้าวสุรชัย</strong>
+      <button
+        aria-label="ตั้งค่าสวน"
+        aria-current={settingsActive ? 'page' : undefined}
+        className={'grid size-10 place-items-center rounded-full transition ' + (settingsActive ? 'bg-green-dark text-white' : 'bg-green/10 text-green-dark hover:bg-green hover:text-white')}
+        type="button"
+        onClick={() => onChange('settings')}
+      >
+        <IoIosSettings className="size-5" />
+      </button>
+    </header>
+  );
+}
+
+export function MobileNav({ activeView, onChange, onAdd }) {
+  return (
+    <nav className="fixed inset-x-3 bottom-[max(8px,env(safe-area-inset-bottom))] z-40 grid min-h-[76px] grid-cols-[minmax(0,1fr)_64px_minmax(0,1fr)] items-center rounded-[26px] border border-line bg-white/95 px-2 py-1 shadow-lg shadow-ink/10 backdrop-blur md:hidden" aria-label="เมนูหลัก">
+      <NavItem item={items[0]} activeView={activeView} onChange={onChange} mobile />
+      <button
+        aria-label="บันทึกรอบตัด"
+        className="mx-auto grid size-14 -translate-y-1 place-items-center rounded-full bg-green text-white shadow-md shadow-green/25 transition hover:bg-green-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-green"
+        type="button"
+        onClick={onAdd}
+      >
+        <Icon name="plus" className="size-7" />
+      </button>
+      <NavItem item={items[1]} activeView={activeView} onChange={onChange} mobile />
     </nav>
   );
 }
 
 export function TopBar({ date, onAdd }) {
   return (
-    <header className="flex min-h-[70px] items-center justify-between border-b border-line sm:min-h-[83px]">
+    <header className="hidden min-h-[70px] items-center justify-between border-b border-line md:flex sm:min-h-[83px]">
       <div className="grid gap-0.5 text-sm text-slate-600">
         <span className="text-xs text-slate-600">จัดการสวน · บ้านเรา</span>
         <span>{date}</span>

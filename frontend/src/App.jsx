@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { IconSprite } from './components/ui/Icon.jsx';
-import { MobileNav, Sidebar, TopBar } from './components/layout/Navigation.jsx';
+import { MobileHeader, MobileNav, Sidebar, TopBar } from './components/layout/Navigation.jsx';
 import OverviewPage from './pages/OverviewPage.jsx';
 import HistoryPage from './pages/HistoryPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
@@ -248,6 +248,7 @@ export default function App() {
       <Sidebar activeView={activeView} onChange={changeView} count={data.harvests.length} />
       <main className="min-h-screen px-4 pb-24 md:ml-[76px] md:px-6 md:pb-8 xl:ml-[246px] xl:px-12">
         <div className="mx-auto max-w-[1420px]">
+          <MobileHeader activeView={activeView} onChange={changeView} />
           <TopBar date={todayLabel} onAdd={openAddDialog} />
           {activeView === 'overview' && (
             <OverviewPage
@@ -271,12 +272,9 @@ export default function App() {
               busy={busy}
             />
           )}
-          <footer className="flex justify-center gap-2 pt-6 text-xs text-slate-500">
-            <span>สวนมะพร้าว</span><span className="text-slate-400">·</span><span>ผลผลิตและรายรับ</span>
-          </footer>
         </div>
       </main>
-      <MobileNav activeView={activeView} onChange={changeView} />
+      <MobileNav activeView={activeView} onChange={changeView} onAdd={openAddDialog} />
       <HarvestDialog
         open={dialogOpen}
         editing={editing}

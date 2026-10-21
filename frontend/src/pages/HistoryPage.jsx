@@ -47,8 +47,6 @@ export default function HistoryPage({ harvests, onEdit, onDelete }) {
     <>
       <PageIntro
         eyebrow="บันทึกของสวน"
-        title="ประวัติการตัด"
-        description="ดูจำนวนผลผลิตและรายรับของแต่ละรอบย้อนหลัง"
       />
       <section className="border-y border-line bg-paper px-3 pt-4 pb-2 sm:px-5 sm:pt-[18px]">
         <div className="flex items-start justify-between gap-3 border-b border-line/70 pb-3.5 sm:items-center">

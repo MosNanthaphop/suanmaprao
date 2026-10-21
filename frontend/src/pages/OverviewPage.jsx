@@ -2,120 +2,224 @@ import { useState } from 'react';
 import Icon from '../components/ui/Icon.jsx';
 import MetricCard from '../components/ui/MetricCard.jsx';
 import PageIntro from '../components/ui/PageIntro.jsx';
-import { dayDifference, dateFromString, formatDate, formatMoney, formatNumber, getTotal, localDateString, sortHarvests } from '../lib/formatters.js';
+import { dateFromString, formatDate, formatMoney, formatNumber, getTotal, localDateString, sortHarvests } from '../lib/formatters.js';
 
-const monthLabels = ['ม.ค.', 'ก.พ.', 'มี.ค.', 'เม.ย.', 'พ.ค.', 'มิ.ย.', 'ก.ค.', 'ส.ค.', 'ก.ย.', 'ต.ค.', 'พ.ย.', 'ธ.ค.'];
 const monthNames = ['มกราคม', 'กุมภาพันธ์', 'มีนาคม', 'เมษายน', 'พฤษภาคม', 'มิถุนายน', 'กรกฎาคม', 'สิงหาคม', 'กันยายน', 'ตุลาคม', 'พฤศจิกายน', 'ธันวาคม'];
+const weekdayNames = ['อาทิตย์', 'จันทร์', 'อังคาร', 'พุธ', 'พฤหัสบดี', 'ศุกร์', 'เสาร์'];
+const weekdayLabels = ['อา.', 'จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.'];
 
-function RevenueChart({ harvests, year }) {
-  const [selectedMonth, setSelectedMonth] = useState(() => new Date().getMonth());
-  const totals = Array.from({ length: 12 }, () => 0);
-  harvests.forEach((harvest) => {
-    const date = dateFromString(harvest.date);
-    if (date.getFullYear() === year) totals[date.getMonth()] += getTotal(harvest);
-  });
-  const max = Math.max(...totals, 1);
-  const hasData = totals.some((amount) => amount > 0);
-  const months = Array.from({ length: 12 }, (_, index) => {
-    const label = monthLabels[index];
-    const amount = totals[index];
-    const height = amount ? Math.max(12, (amount / max) * 100) : 3;
-    return (
-      <button
-        aria-label={'รายรับเดือน' + monthNames[index] + ' พ.ศ. ' + (year + 543) + ' ' + formatMoney(amount)}
-        aria-pressed={selectedMonth === index}
-        className="group relative z-0 flex h-full min-w-[30px] flex-1 flex-col items-center justify-end gap-1.5 rounded-t focus-visible:z-10 focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green"
-        key={index}
-        title={monthNames[index] + ' ' + formatMoney(amount)}
-        type="button"
-        onClick={() => setSelectedMonth(index)}
-        onFocus={() => setSelectedMonth(index)}
-        onMouseEnter={() => setSelectedMonth(index)}
-      >
-        <span aria-hidden="true" className="flex h-full w-full flex-1 items-end justify-center">
-          <span
-            className={'w-[min(15px,58%)] transition-colors ' + (selectedMonth === index ? 'bg-terracotta' : amount ? 'bg-green/80' : 'bg-green/10')}
-            style={{ height: height + '%' }}
-          />
-        </span>
-        <span aria-hidden="true" className="whitespace-nowrap text-xs text-slate-500">{label}</span>
-      </button>
-    );
-  });
-
-  return (
-    <section aria-labelledby="revenue-chart-title" className="min-w-0 border-y border-line bg-paper px-3.5 py-4 sm:min-h-[295px] sm:px-5 sm:py-5">
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold text-ink sm:text-lg" id="revenue-chart-title">รายรับแต่ละเดือน</h2>
-          <span className="text-xs text-slate-500">เลือกแท่งกราฟเพื่อดูยอด</span>
-        </div>
-        <span className="text-xs font-medium text-slate-500">พ.ศ. {year + 543}</span>
-      </div>
-      <div aria-live="polite" className="mt-2 flex min-h-6 items-center justify-between gap-3 text-xs">
-        <span className="text-slate-500">{monthLabels[selectedMonth]}</span>
-        <strong className="tabular font-semibold text-green">{formatMoney(totals[selectedMonth])}</strong>
-      </div>
-      <div className="relative mt-2 h-[166px] sm:mt-2.5 sm:h-[188px]">
-        <div className="h-full overflow-x-auto overscroll-x-contain pb-1 touch-pan-x">
-          <div className="relative h-full min-w-[392px] sm:min-w-0">
-            <div aria-label="เลือกรายรับแต่ละเดือน" className="chart-grid absolute inset-0 flex items-end justify-between gap-0.5 px-1 pb-0.5" role="group">
-              {months}
-            </div>
-          </div>
-        </div>
-        {!hasData && (
-          <p className="pointer-events-none absolute inset-x-0 top-[42%] text-center text-xs text-slate-500">ยังไม่มีรายรับในปีนี้</p>
-        )}
-      </div>
-      <p className="mt-1 text-center text-xs text-slate-400 sm:hidden">ปัดซ้ายหรือขวาเพื่อดูครบ 12 เดือน</p>
-    </section>
-  );
+function getExpectedHarvestDate(latest, cycleDays) {
+  if (!latest) return '';
+  const lastDate = dateFromString(latest.date);
+  const cycle = Math.max(1, Number(cycleDays) || 45);
+  return localDateString(new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate() + cycle, 12));
 }
 
-function ForecastCard({ harvests, cycleDays }) {
+function formatWeekday(value) {
+  return new Intl.DateTimeFormat('th-TH-u-ca-buddhist', { weekday: 'long' }).format(dateFromString(value)).replace(/^วัน/, '');
+}
+
+function HarvestCalendar({ harvests, cycleDays }) {
+  const [visibleMonth, setVisibleMonth] = useState(() => {
+    const now = new Date();
+    return new Date(now.getFullYear(), now.getMonth(), 1, 12);
+  });
+  const [selectedDate, setSelectedDate] = useState('');
+  const [monthPickerOpen, setMonthPickerOpen] = useState(false);
+  const cycle = Math.max(1, Number(cycleDays) || 45);
   const sorted = sortHarvests(harvests);
-  if (!sorted.length) {
-    return (
-      <section className="min-h-[255px] border-y border-line border-l-[3px] border-l-green bg-sand px-5 py-5 sm:min-h-[295px] sm:px-[22px]">
-        <div className="flex min-h-[215px] flex-col justify-center sm:min-h-[250px]">
-          <div className="text-xs font-medium text-olive">รอบถัดไป</div>
-          <h2 className="mt-4 text-lg font-semibold text-ink">เริ่มจากบันทึกรอบแรก</h2>
-          <p className="mt-1 max-w-[250px] text-xs leading-relaxed text-slate-600">ใช้ปุ่ม “บันทึกรอบตัด” ด้านบนเพื่อเริ่มคำนวณวันตัดครั้งถัดไป</p>
-        </div>
-      </section>
-    );
+  const latest = sorted[0];
+  const expectedDate = getExpectedHarvestDate(latest, cycle);
+  const harvestsByDate = harvests.reduce((groups, harvest) => {
+    groups[harvest.date] = [...(groups[harvest.date] || []), harvest];
+    return groups;
+  }, {});
+  const selectedHarvests = harvestsByDate[selectedDate] || [];
+  const isExpectedDate = selectedDate === expectedDate;
+  const monthStart = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), 1, 12);
+  const firstWeekday = monthStart.getDay();
+  const daysInMonth = new Date(visibleMonth.getFullYear(), visibleMonth.getMonth() + 1, 0).getDate();
+  const cellCount = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+  const days = Array.from({ length: cellCount }, (_, index) => {
+    const day = index - firstWeekday + 1;
+    if (day < 1 || day > daysInMonth) return null;
+    return localDateString(new Date(visibleMonth.getFullYear(), visibleMonth.getMonth(), day, 12));
+  });
+  const weeks = Array.from({ length: cellCount / 7 }, (_, index) => days.slice(index * 7, (index + 1) * 7));
+
+  function moveMonth(amount) {
+    setVisibleMonth((current) => new Date(current.getFullYear(), current.getMonth() + amount, 1, 12));
+    setSelectedDate('');
+    setMonthPickerOpen(false);
   }
 
-  const latest = sorted[0];
-  const lastDate = dateFromString(latest.date);
-  const dueDate = new Date(lastDate.getFullYear(), lastDate.getMonth(), lastDate.getDate() + cycleDays, 12);
-  const dueString = localDateString(dueDate);
-  const remaining = dayDifference(localDateString(), dueString);
-  const elapsed = cycleDays - remaining;
-  const progress = Math.max(0, Math.min(100, (elapsed / cycleDays) * 100));
-  const status = remaining > 1
-    ? 'เหลืออีก ' + formatNumber(remaining) + ' วันถึงรอบตัด'
-    : remaining === 1
-      ? 'พรุ่งนี้ถึงกำหนดรอบตัด'
-      : remaining === 0
-        ? 'ถึงกำหนดรอบตัดวันนี้'
-        : 'เลยกำหนด ' + formatNumber(Math.abs(remaining)) + ' วัน';
+  function movePickerYear(amount) {
+    setVisibleMonth((current) => new Date(current.getFullYear() + amount, current.getMonth(), 1, 12));
+  }
+
+  function selectMonth(month) {
+    setVisibleMonth((current) => new Date(current.getFullYear(), month, 1, 12));
+    setSelectedDate('');
+    setMonthPickerOpen(false);
+  }
+
+  function toggleMonthPicker() {
+    setSelectedDate('');
+    setMonthPickerOpen((open) => !open);
+  }
+
+  function dayLabel(date) {
+    const parts = [formatDate(date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })];
+    const count = harvestsByDate[date]?.length || 0;
+    if (count) parts.push('มีบันทึก ' + formatNumber(count) + ' รอบตัด');
+    if (date === expectedDate) parts.push('เป็นวันคาดการณ์รอบตัดถัดไป');
+    return parts.join(' ');
+  }
 
   return (
-    <section className="min-h-[255px] border-y border-line border-l-[3px] border-l-green bg-sand px-5 py-5 sm:min-h-[295px] sm:px-[22px]">
-      <div>
-        <div className="text-xs font-medium text-olive">รอบถัดไป</div>
-        <p className="mt-5 text-xs text-slate-600">คาดว่าตัดครั้งต่อไป</p>
-        <h2 className="tabular mt-0.5 text-[28px] leading-relaxed font-semibold tracking-tight text-ink sm:text-[32px]">{formatDate(dueString, { year: '2-digit' })}</h2>
-        <p className="mt-1 text-sm text-slate-600">{status}</p>
-        <div className="mt-5 h-1 overflow-hidden bg-green/15" role="progressbar" aria-label="ความคืบหน้าของรอบตัด" aria-valuenow={Math.round(progress)} aria-valuemin="0" aria-valuemax="100">
-          <span className="block h-full bg-green transition-all" style={{ width: progress + '%' }} />
+    <section aria-labelledby="harvest-calendar-title" className="border-y border-line bg-paper px-3.5 py-4 sm:px-5 sm:py-5">
+      <div className={'flex flex-col gap-4 ' + (selectedDate ? 'md:grid md:grid-cols-[minmax(0,1.2fr)_minmax(220px,.8fr)] md:gap-5 xl:gap-7' : '')}>
+        <div className="min-w-0">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <h2 className="text-base font-semibold text-ink sm:text-lg" id="harvest-calendar-title">ปฏิทินรอบตัด</h2>
+              <p className="text-xs text-slate-500">วันที่บันทึกและวันที่คาดการณ์รอบถัดไป</p>
+            </div>
+          </div>
+
+          <div className="mt-3 overflow-hidden rounded-md border border-line/80 bg-white">
+            <div className="flex min-h-11 items-center justify-between border-b border-line/70 px-2">
+              <button aria-label="เดือนก่อนหน้า" className="grid size-9 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-green/10 hover:text-green focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green" type="button" onClick={() => moveMonth(-1)}>
+                <Icon name="arrow" className="size-4 rotate-180" />
+              </button>
+              <button
+                aria-expanded={monthPickerOpen}
+                aria-label={monthPickerOpen ? 'ปิดตัวเลือกเดือนและปี' : 'เลือกเดือนและปี'}
+                className="flex min-h-9 min-w-0 flex-1 items-center justify-center gap-1 rounded-md px-2 text-center text-sm font-semibold text-ink hover:bg-canvas focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green sm:text-base"
+                type="button"
+                onClick={toggleMonthPicker}
+              >
+                <span aria-live="polite">
+                  {monthNames[visibleMonth.getMonth()]} พ.ศ. {visibleMonth.getFullYear() + 543}
+                </span>
+                <svg aria-hidden="true" className={'size-3.5 shrink-0 fill-none stroke-current stroke-[1.8] text-slate-500 transition-transform ' + (monthPickerOpen ? 'rotate-180' : '')} viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></svg>
+              </button>
+              <button aria-label="เดือนถัดไป" className="grid size-9 shrink-0 place-items-center rounded-md text-slate-500 hover:bg-green/10 hover:text-green focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green" type="button" onClick={() => moveMonth(1)}>
+                <Icon name="arrow" className="size-4" />
+              </button>
+            </div>
+            {monthPickerOpen ? (
+              <div aria-label="เลือกเดือนและปี" className="bg-white p-3 sm:p-4" id="harvest-month-picker" role="group">
+                <div className="flex items-center justify-between gap-2">
+                  <button aria-label="ปีก่อนหน้า" className="grid size-9 place-items-center rounded-md text-slate-500 hover:bg-green/10 hover:text-green" type="button" onClick={() => movePickerYear(-1)}>
+                    <Icon name="arrow" className="size-4 rotate-180" />
+                  </button>
+                  <strong className="text-sm font-semibold text-ink">พ.ศ. {visibleMonth.getFullYear() + 543}</strong>
+                  <button aria-label="ปีถัดไป" className="grid size-9 place-items-center rounded-md text-slate-500 hover:bg-green/10 hover:text-green" type="button" onClick={() => movePickerYear(1)}>
+                    <Icon name="arrow" className="size-4" />
+                  </button>
+                </div>
+                <div className="mt-3 grid grid-cols-3 gap-2">
+                  {monthNames.map((name, month) => (
+                    <button
+                      aria-pressed={month === visibleMonth.getMonth()}
+                      className={'min-h-10 rounded-md px-2 text-xs font-medium transition-colors ' + (month === visibleMonth.getMonth() ? 'bg-green text-white' : 'text-slate-600 hover:bg-green/10 hover:text-green-dark')}
+                      key={name}
+                      type="button"
+                      onClick={() => selectMonth(month)}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : (
+              <div className="bg-line/70" role="grid" aria-label={'ปฏิทินเดือน' + monthNames[visibleMonth.getMonth()] + ' พ.ศ. ' + (visibleMonth.getFullYear() + 543)}>
+            <div className="harvest-calendar-week grid grid-cols-7 gap-px bg-green/15" role="row">
+              {weekdayLabels.map((label, index) => (
+                <div aria-label={'วัน' + weekdayNames[index]} className="grid h-8 place-items-center bg-green/15 text-xs font-medium text-green-dark sm:h-9" key={label} role="columnheader">{label}</div>
+              ))}
+            </div>
+            {weeks.map((week, weekIndex) => (
+              <div className="harvest-calendar-week grid grid-cols-7 gap-px bg-line/70" key={'week-' + weekIndex} role="row">
+                {week.map((date, dayIndex) => {
+                  const index = weekIndex * 7 + dayIndex;
+                  if (!date) return <div aria-hidden="true" className="min-h-[58px] bg-white p-0.5 sm:min-h-[64px]" key={'blank-' + index} role="gridcell" />;
+                  const dateObject = dateFromString(date);
+                  const records = harvestsByDate[date] || [];
+                  const hasHarvest = records.length > 0;
+                  const isExpected = date === expectedDate;
+                  const isSelected = date === selectedDate;
+                  const numberAppearance = hasHarvest
+                    ? 'bg-green text-white'
+                    : isExpected
+                      ? 'bg-terracotta text-white'
+                      : 'text-slate-600';
+                  return (
+                    <div className="min-h-[58px] bg-white p-0.5 sm:min-h-[64px]" key={date} role="gridcell">
+                      <button
+                        aria-label={dayLabel(date)}
+                        aria-pressed={isSelected}
+                        className={'flex h-full min-h-[54px] w-full flex-col items-center rounded-md px-0.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-green hover:bg-canvas sm:min-h-[60px] ' + (isSelected ? 'bg-canvas' : '')}
+                        type="button"
+                        onClick={() => setSelectedDate(date)}
+                      >
+                        <span className={'grid size-7 place-items-center rounded-full font-medium ' + numberAppearance}>{formatNumber(dateObject.getDate())}</span>
+                        <span aria-hidden="true" className="mt-1 flex h-1.5 items-center justify-center gap-1">
+                          {hasHarvest && <span className="size-1.5 rounded-full bg-green" />}
+                          {isExpected && <span className="size-1.5 rounded-full bg-terracotta" />}
+                        </span>
+                      </button>
+                    </div>
+                  );
+                })}
+              </div>
+            ))}
+            </div>
+            )}
+          </div>
+          <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 border-t border-line/70 pt-3 text-xs text-slate-500">
+            <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-green" />มีบันทึกวันตัด</span>
+            {expectedDate && <span className="inline-flex items-center gap-1.5"><span aria-hidden="true" className="size-2 rounded-full bg-terracotta" />คาดการณ์รอบถัดไป</span>}
+          </div>
         </div>
-        <div className="mt-2 flex justify-between gap-3 text-xs text-slate-600">
-          <span>ตัดล่าสุด <strong className="font-medium text-ink">{formatDate(latest.date, { day: 'numeric', month: 'short' })}</strong></span>
-          <span>รอบละ <strong className="font-medium text-ink">{formatNumber(cycleDays)} วัน</strong></span>
-        </div>
+
+        {selectedDate && (
+          <section aria-live="polite" aria-labelledby="selected-date-title" className="min-h-[220px] border-t border-line pt-4 md:min-h-0 md:border-t-0 md:border-l md:pl-5 md:pt-0 xl:pl-7">
+            <>
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-xs font-medium text-olive">รายละเอียดวันที่เลือก</p>
+                  <h3 className="mt-0.5 text-base font-semibold text-ink" id="selected-date-title">{formatDate(selectedDate, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}</h3>
+                </div>
+                {isExpectedDate && <span className="shrink-0 rounded-full bg-terracotta/10 px-2.5 py-1 text-xs font-medium text-terracotta">วันคาดการณ์</span>}
+              </div>
+              {selectedHarvests.length ? (
+                <div className="mt-3 grid gap-2">
+                  {selectedHarvests.map((harvest) => (
+                    <article className="rounded-md border border-line/80 bg-white px-3 py-2.5" key={harvest.id}>
+                      <div className="flex items-start justify-between gap-3">
+                        <strong className="min-w-0 truncate text-sm font-semibold text-ink">{harvest.note || 'รอบตัดมะพร้าว'}</strong>
+                        <strong className="shrink-0 whitespace-nowrap text-sm font-bold text-green">{formatMoney(getTotal(harvest))}</strong>
+                      </div>
+                      <div className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-500">
+                        <span>ผลผลิต <strong className="font-medium text-slate-700">{formatNumber(harvest.quantity)} ลูก</strong></span>
+                        <span>ราคาต่อลูก <strong className="font-medium text-slate-700">{formatMoney(harvest.pricePerCoconut)}</strong></span>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              ) : (
+                <p className="mt-4 rounded-md bg-canvas px-3 py-3 text-xs text-slate-500">ไม่มีบันทึกรอบตัดในวันที่เลือก</p>
+              )}
+              {isExpectedDate && (
+                <div className="mt-3 rounded-md border border-terracotta/15 bg-terracotta/5 px-3 py-2.5 text-xs text-slate-600">
+                  คาดการณ์จากรอบตัดล่าสุดวันที่ {latest ? formatDate(latest.date) : ''} โดยใช้รอบตัดประมาณ {formatNumber(cycle)} วัน
+                </div>
+              )}
+            </>
+          </section>
+        )}
       </div>
     </section>
   );
@@ -160,28 +264,25 @@ function RecentList({ harvests, onShowHistory }) {
 }
 
 export default function OverviewPage({ harvests, settings, onShowHistory }) {
-  const year = new Date().getFullYear();
   const latest = sortHarvests(harvests)[0];
-  const totalIncome = harvests.reduce((sum, harvest) => sum + getTotal(harvest), 0);
-  const totalCoconuts = harvests.reduce((sum, harvest) => sum + Number(harvest.quantity), 0);
+  const cycleDays = Number(settings.cycleDays) || 45;
+  const expectedDate = getExpectedHarvestDate(latest, cycleDays);
+  const latestDayHarvests = latest ? harvests.filter((harvest) => harvest.date === latest.date) : [];
+  const latestDayQuantity = latestDayHarvests.reduce((sum, harvest) => sum + Number(harvest.quantity), 0);
+  const latestDayIncome = latestDayHarvests.reduce((sum, harvest) => sum + getTotal(harvest), 0);
 
   return (
     <>
       <PageIntro
         eyebrow="ข้อมูลสวนมะพร้าว"
-        title="สรุปสวนของเรา"
-        description="บันทึกรอบตัดและติดตามรายรับของสวน"
       />
       <div className="mb-4 grid grid-cols-2 divide-x divide-y divide-line border-y border-line bg-paper xl:mb-5 xl:grid-cols-4 xl:divide-y-0">
-        <MetricCard tone="income" valueClassName="text-green-strong" emphasis label="รายรับสะสม" value={formatMoney(totalIncome)} note="รวมทุกรอบที่บันทึก" />
-        <MetricCard label="มะพร้าวทั้งหมด" value={formatNumber(totalCoconuts)} unit="ลูก" note="ผลผลิตที่เก็บเกี่ยวแล้ว" />
-        <MetricCard tone="olive" label="วันที่ตัดล่าสุด" value={latest ? formatDate(latest.date, { day: 'numeric', month: 'short', year: '2-digit' }) : '—'} note={latest ? 'บันทึกล่าสุดของสวน' : 'ยังไม่มีรอบตัด'} />
-        <MetricCard tone="neutral" label="รอบตัดโดยประมาณ" value={formatNumber(settings.cycleDays)} unit="วัน" note="ปรับได้ในตั้งค่าสวน" />
+        <MetricCard tone="olive" label="วันที่ตัดล่าสุด" value={latest ? formatDate(latest.date, { day: 'numeric', month: 'short', year: '2-digit' }) : '—'} valueHint={latest ? formatWeekday(latest.date) : undefined} />
+        <MetricCard label="ผลผลิตวันตัดล่าสุด" value={latest ? formatNumber(latestDayQuantity) : '—'} unit={latest ? 'ลูก' : undefined} />
+        <MetricCard tone="income" valueClassName="text-green-strong" emphasis label="รายรับวันตัดล่าสุด" value={latest ? formatMoney(latestDayIncome) : '—'} />
+        <MetricCard tone="clay" valueClassName="text-terracotta" label="คาดการณ์วันที่จะตัด" value={expectedDate ? formatDate(expectedDate, { day: 'numeric', month: 'short', year: '2-digit' }) : '—'} valueHint={expectedDate ? formatWeekday(expectedDate) : undefined} />
       </div>
-      <div className="grid gap-3 lg:grid-cols-[minmax(0,1.5fr)_minmax(270px,.9fr)] lg:gap-4">
-        <RevenueChart harvests={harvests} year={year} />
-        <ForecastCard harvests={harvests} cycleDays={Number(settings.cycleDays) || 45} />
-      </div>
+      <HarvestCalendar harvests={harvests} cycleDays={cycleDays} />
       <RecentList harvests={harvests} onShowHistory={onShowHistory} />
     </>
   );

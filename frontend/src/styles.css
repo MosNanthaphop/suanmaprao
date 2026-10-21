@@ -42,6 +42,11 @@
   background: repeating-linear-gradient(to bottom, transparent 0, transparent 42px, var(--color-sand) 43px, transparent 44px);
 }
 
+.harvest-calendar-week {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
 .tabular {
   font-variant-numeric: tabular-nums;
 }

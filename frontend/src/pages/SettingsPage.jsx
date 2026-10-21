@@ -28,8 +28,6 @@ export default function SettingsPage({ settings, onSave, onDirtyChange, busy }) 
     <>
       <PageIntro
         eyebrow="ปรับให้ตรงกับสวน"
-        title="ตั้งค่าสวน"
-        description="กำหนดราคาปัจจุบันและระยะห่างของรอบตัดโดยประมาณ"
       />
       <form className="max-w-[790px] border-y border-line bg-paper px-4 pt-5 sm:px-[26px] sm:pt-6" onSubmit={submit}>
         <div className="border-b border-line/70 pb-4 sm:pb-5">
