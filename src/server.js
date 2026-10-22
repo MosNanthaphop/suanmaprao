@@ -1,4 +1,5 @@
 import { createServer } from 'node:http';
+import { timingSafeEqual } from 'node:crypto';
 import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -29,13 +30,39 @@ class HttpError extends Error {
   }
 }
 
-function sendJson(response, status, value) {
+function sendJson(response, status, value, headers = {}) {
   response.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
-    'X-Content-Type-Options': 'nosniff'
+    'X-Content-Type-Options': 'nosniff',
+    ...headers
   });
   response.end(JSON.stringify(value));
+}
+
+function passwordMatches(candidate, expected) {
+  const candidateBytes = Buffer.from(candidate);
+  const expectedBytes = Buffer.from(expected);
+  return candidateBytes.length === expectedBytes.length && timingSafeEqual(candidateBytes, expectedBytes);
+}
+
+function authorizeApiRequest(request, response) {
+  const expectedPassword = process.env.APP_PASSWORD;
+  if (!expectedPassword) {
+    sendJson(response, 503, { error: 'กรุณาตั้งค่า APP_PASSWORD ก่อนใช้งาน API' });
+    return false;
+  }
+
+  const authorization = request.headers.authorization || '';
+  const candidate = authorization.startsWith('Bearer ') ? authorization.slice(7) : '';
+  if (!candidate || !passwordMatches(candidate, expectedPassword)) {
+    sendJson(response, 401, { error: 'กรุณาใส่รหัสผ่านแอปให้ถูกต้อง' }, {
+      'WWW-Authenticate': 'Bearer'
+    });
+    return false;
+  }
+
+  return true;
 }
 
 async function readJson(request) {
@@ -128,6 +155,8 @@ async function handleRequest(request, response) {
   const pathname = url.pathname;
 
   if (pathname.startsWith('/api/')) {
+    if (!authorizeApiRequest(request, response)) return;
+
     if (request.method === 'GET' && pathname === '/api/state') {
       return sendJson(response, 200, await getState());
     }

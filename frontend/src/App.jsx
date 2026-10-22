@@ -6,6 +6,7 @@ import HistoryPage from './pages/HistoryPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import HarvestDialog from './components/harvest/HarvestDialog.jsx';
 import Toast from './components/ui/Toast.jsx';
+import { api } from './lib/api.js';
 import { formatDate, localDateString } from './lib/formatters.js';
 
 const initialData = {
@@ -13,46 +14,9 @@ const initialData = {
   harvests: []
 };
 
-const authStorageKey = 'suanmaprao-app-password';
-
-function getStoredPassword() {
-  try {
-    return window.sessionStorage.getItem(authStorageKey) || '';
-  } catch {
-    return '';
-  }
-}
-
-async function api(path, options = {}, password = '') {
-  const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-  if (password) headers.Authorization = `Bearer ${password}`;
-  const response = await fetch(path, {
-    ...options,
-    headers
-  });
-  const contentType = response.headers.get('content-type') || '';
-  if (!contentType.includes('application/json')) {
-    throw new Error(`API ตอบกลับไม่ใช่ JSON (HTTP ${response.status})`);
-  }
-
-  let data;
-  try {
-    data = await response.json();
-  } catch {
-    throw new Error(`อ่านคำตอบจาก API ไม่ได้ (HTTP ${response.status})`);
-  }
-
-  if (!response.ok) {
-    const error = new Error(data.error || 'ไม่สามารถบันทึกข้อมูลได้');
-    error.status = response.status;
-    throw error;
-  }
-  return data;
-}
-
 export default function App() {
   const [data, setData] = useState(initialData);
-  const [password, setPassword] = useState(getStoredPassword);
+  const [password, setPassword] = useState('');
   const [passwordInput, setPasswordInput] = useState('');
   const [authError, setAuthError] = useState('');
   const [authLoading, setAuthLoading] = useState(true);
@@ -150,7 +114,6 @@ export default function App() {
     setAuthError('');
     try {
       const next = await api('/api/state', {}, passwordInput);
-      try { window.sessionStorage.setItem(authStorageKey, passwordInput); } catch { /* Keep this tab usable without storage. */ }
       setData(next);
       setAuthenticated(true);
       setPassword(passwordInput);
