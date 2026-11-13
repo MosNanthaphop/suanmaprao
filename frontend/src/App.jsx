@@ -6,6 +6,7 @@ import HistoryPage from './pages/HistoryPage.jsx';
 import SettingsPage from './pages/SettingsPage.jsx';
 import HarvestDialog from './components/harvest/HarvestDialog.jsx';
 import Toast from './components/ui/Toast.jsx';
+import { LoadingSkeleton } from './components/ui/LoadingSkeleton.jsx';
 import { api } from './lib/api.js';
 import { formatDate, localDateString } from './lib/formatters.js';
 
@@ -173,11 +174,7 @@ export default function App() {
   });
 
   if (authLoading) {
-    return (
-      <main className="grid min-h-screen place-items-center bg-canvas px-4 text-sm text-slate-500">
-        กำลังเชื่อมต่อข้อมูลสวน…
-      </main>
-    );
+    return <LoadingSkeleton />;
   }
 
   if (!authenticated) {
@@ -198,7 +195,7 @@ export default function App() {
           />
           {authError && <p className="mt-3 text-sm text-red-600" role="alert">{authError}</p>}
           <button className="mt-5 h-11 w-full bg-green px-4 text-sm font-semibold text-white disabled:opacity-60" type="submit" disabled={authLoading}>
-            {authLoading ? 'กำลังตรวจสอบ…' : 'เข้าสู่ระบบ'}
+            {authLoading ? <><span aria-hidden="true" className="skeleton-block inline-block h-3 w-20 rounded-full bg-white/70" /><span className="sr-only">กำลังตรวจสอบ</span></> : 'เข้าสู่ระบบ'}
           </button>
         </form>
       </main>

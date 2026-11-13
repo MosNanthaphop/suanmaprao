@@ -102,7 +102,7 @@ export default function HarvestDialog({ open, editing, price, onClose, onSave, b
         </div>
         <div className="mt-5 flex justify-end gap-2">
           <Button type="button" variant="quiet" onClick={onClose}>ยกเลิก</Button>
-          <Button type="submit" icon="check" disabled={busy}>{busy ? 'กำลังบันทึก…' : editing ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}</Button>
+          <Button type="submit" icon={busy ? undefined : 'check'} disabled={busy}>{busy ? <><span aria-hidden="true" className="skeleton-block inline-block h-3 w-20 rounded-full bg-white/70" /><span className="sr-only">กำลังบันทึก</span></> : editing ? 'บันทึกการแก้ไข' : 'บันทึกข้อมูล'}</Button>
         </div>
       </form>
     </dialog>

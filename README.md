@@ -7,11 +7,11 @@
 - ติดตั้ง Node.js 20.19 ขึ้นไป
 - เปิดเทอร์มินัลที่โฟลเดอร์ suanmaprao-app
 - รัน npm.cmd install เมื่อติดตั้งโปรเจกต์ครั้งแรกใน PowerShell
-- ตั้งรหัสผ่านสำหรับ API ก่อนเริ่มแอป ใน PowerShell ใช้ `$env:APP_PASSWORD = "your-long-random-password"`
+- ตั้ง `APP_PASSWORD` ในไฟล์ `.env` (สร้างจาก `.env.example` ครั้งแรก) แอปจะโหลดให้อัตโนมัติทุกครั้งที่เริ่ม
 - รัน npm.cmd run dev เพื่อเปิดทั้ง API และหน้าเว็บสำหรับพัฒนา
 - เปิด http://localhost:5173
 
-หน้าเว็บใช้ React, Vite และ Tailwind CSS ส่วน API ใช้ Node.js รหัสผ่านจะไม่ถูกจำไว้หลังรีเฟรชหน้าเว็บ หากต้องการรันแบบ production ในเครื่อง ให้ตั้ง `APP_PASSWORD` ในเทอร์มินัลก่อน จากนั้นใช้ npm.cmd run build แล้ว npm.cmd start; เปิด http://localhost:3000
+หน้าเว็บใช้ React, Vite และ Tailwind CSS ส่วน API ใช้ Node.js รหัสผ่านจะไม่ถูกจำไว้หลังรีเฟรชหน้าเว็บ หากต้องการรันแบบ production ในเครื่อง ใช้ npm.cmd run build แล้ว npm.cmd start; เปิด http://localhost:3000
 
 ## ใช้ร่วมกันในบ้าน
 

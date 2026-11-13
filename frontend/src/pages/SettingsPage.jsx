@@ -46,7 +46,7 @@ export default function SettingsPage({ settings, onSave, onDirtyChange, busy }) 
         </div>
         <div className="flex flex-col items-start gap-3 border-t border-line/70 py-4 sm:min-h-[68px] sm:flex-row sm:items-center sm:justify-between">
           <span className="flex items-center gap-1.5 text-xs text-slate-500"><Icon name="check" className="size-3.5 text-green/70" /> ข้อมูลจะบันทึกไว้ให้ทุกคนในบ้าน</span>
-          <Button type="submit" icon="check" disabled={busy || !dirty} className="w-full sm:w-auto">{busy ? 'กำลังบันทึก…' : 'บันทึกการตั้งค่า'}</Button>
+          <Button type="submit" icon={busy ? undefined : 'check'} disabled={busy || !dirty} className="w-full sm:w-auto">{busy ? <><span aria-hidden="true" className="skeleton-block inline-block h-3 w-20 rounded-full bg-white/70" /><span className="sr-only">กำลังบันทึก</span></> : 'บันทึกการตั้งค่า'}</Button>
         </div>
       </form>
       <div className="mt-4 max-w-[790px] border-l-2 border-olive/50 pl-3.5 text-xs leading-relaxed text-slate-500 sm:text-sm">
