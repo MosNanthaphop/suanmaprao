@@ -228,7 +228,7 @@ function HarvestCalendar({ harvests, cycleDays }) {
 function RecentList({ harvests, onShowHistory }) {
   const items = sortHarvests(harvests).slice(0, 4);
   return (
-    <section className="mt-5 border-y border-line bg-paper px-3.5 pt-4 pb-2 sm:mt-6 sm:px-5 sm:pt-5">
+    <section className="border-y border-line bg-paper px-3.5 pt-4 pb-2 sm:px-5 sm:pt-5">
       <div className="mb-2 flex items-end justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold text-ink sm:text-lg">รอบตัดที่ผ่านมา</h2>
@@ -282,8 +282,10 @@ export default function OverviewPage({ harvests, settings, onShowHistory }) {
         <MetricCard tone="income" valueClassName="text-green-strong" emphasis label="รายรับวันตัดล่าสุด" value={latest ? formatMoney(latestDayIncome) : '—'} />
         <MetricCard tone="clay" valueClassName="text-terracotta" label="คาดการณ์วันที่จะตัด" value={expectedDate ? formatDate(expectedDate, { day: 'numeric', month: 'short', year: '2-digit' }) : '—'} valueHint={expectedDate ? formatWeekday(expectedDate) : undefined} />
       </div>
-      <HarvestCalendar harvests={harvests} cycleDays={cycleDays} />
+      <div className="mb-4 border-y border-line bg-paper xl:mb-5">
       <RecentList harvests={harvests} onShowHistory={onShowHistory} />
+      </div>
+      <HarvestCalendar harvests={harvests} cycleDays={cycleDays} />
     </>
   );
 }
